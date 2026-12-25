@@ -35,15 +35,12 @@ jobs:
           SDK_DIR="$HOME/android-sdk"
           mkdir -p "$SDK_DIR/cmdline-tools"
 
-          if [ -d "/usr/local/lib/android/sdk/cmdline-tools" ]; then
-            cp -rn /usr/local/lib/android/sdk/cmdline-tools/* "$SDK_DIR/cmdline-tools/" 2>/dev/null || true
-          fi
-
           if [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
-            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-            rm -f cmdline-tools.zip
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools/tmp"
+            mv "$SDK_DIR/cmdline-tools/tmp/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -rf "$SDK_DIR/cmdline-tools/tmp" cmdline-tools.zip
           fi
 
           mkdir -p "$HOME/.bubblewrap"
@@ -60,8 +57,25 @@ jobs:
           yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
           yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
+          echo "--- Bubblewrap config ---"
+          cat "$HOME/.bubblewrap/config.json"
+          echo "--- SDK bin check ---"
+          ls -la "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+
       - name: Build Signed APK & AAB
-        run: timeout 900 bubblewrap build --skipPwaValidation < /dev/null
+        run: |
+          set -e
+          if timeout 900 bubblewrap build --skipPwaValidation < /dev/null; then
+            echo "Bubblewrap build succeeded"
+          else
+            echo "Bubblewrap SDK check failed, checking generated Gradle project..."
+            if [ -f "./gradlew" ]; then
+              chmod +x ./gradlew
+              ./gradlew assembleRelease bundleRelease
+            else
+              exit 1
+            fi
+          fi
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
@@ -77,3 +91,5 @@ jobs:
           path: |
             app-release-signed.apk
             app-release-bundle.aab
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
