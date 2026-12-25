@@ -76,4 +76,11 @@ jobs:
 
       - name: Upload APK & AAB Artifacts
         if: always()
-        uses: actions/upload-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: circletasks-android
+          path: |
+            app-release-signed.apk
+            app-release-bundle.aab
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
