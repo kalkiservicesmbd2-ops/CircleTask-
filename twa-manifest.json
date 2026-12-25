@@ -12,8 +12,8 @@
   "backgroundColor": "#F8F9FA",
   "enableNotifications": true,
   "startUrl": "/index.html",
-  "iconUrl": "./icon-512.png",
-  "maskableIconUrl": "./icon-512.png",
+  "iconUrl": "https://circle-tasks.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://circle-tasks.vercel.app/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./release.keystore",
