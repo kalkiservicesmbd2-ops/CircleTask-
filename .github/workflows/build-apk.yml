@@ -74,7 +74,11 @@ jobs:
           SDK_DIR="/home/runner/android-sdk"
           JDK_DIR="${{ steps.setup_java.outputs.path }}"
           bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
-          printf 'yes\n' | timeout 900 bubblewrap build --skipPwaValidation
+          {
+            for i in $(seq 1 10); do echo "yes"; done
+            echo "1.0.0"
+            for i in $(seq 1 10); do echo "yes"; done
+          } | timeout 900 bubblewrap build --skipPwaValidation
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
