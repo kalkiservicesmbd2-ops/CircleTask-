@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -52,11 +53,11 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
           if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            (while true; do echo y; done) | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+            timeout 60 bash -c 'yes | "$0/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$0" --licenses > /dev/null 2>&1 || true' "$SDK_DIR"
           fi
 
       - name: Build Signed APK & AAB
-        run: bubblewrap build --skipPwaValidation < /dev/null
+        run: timeout 900 bubblewrap build --skipPwaValidation < /dev/null
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
@@ -65,6 +66,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Upload APK & AAB Artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: circletasks-android
