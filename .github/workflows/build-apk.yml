@@ -38,23 +38,4 @@ jobs:
 
           if [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-            rm -rf "$SDK_DIR/cmdline-tools/tmp" "$SDK_DIR/cmdline-tools/latest"
-            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools/tmp"
-            mv "$SDK_DIR/cmdline-tools/tmp/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-            rm -rf "$SDK_DIR/cmdline-tools/tmp" cmdline-tools.zip
-          fi
-
-          mkdir -p "$HOME/.bubblewrap"
-          cat <<EOF > "$HOME/.bubblewrap/config.json"
-          {
-            "jdkPath": "${{ steps.setup_java.outputs.path }}",
-            "androidSdkPath": "${SDK_DIR}"
-          }
-          EOF
-
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-
-          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          (echo y; echo y; echo y; echo y; echo y; echo y; echo y; echo y) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses || true
-          (echo y; echo y; echo y; echo y; echo y; echo y; echo y; echo y) | "$SDK
+            rm -rf "$SDK_DIR/cmdline-tools/tmp" "$SDK
