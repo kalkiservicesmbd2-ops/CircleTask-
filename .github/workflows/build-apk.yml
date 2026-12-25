@@ -45,36 +45,39 @@ jobs:
             rm -rf "$SDK_DIR/cmdline-tools/tmp" cmdline-tools.zip
           fi
 
-          mkdir -p /home/runner/.bubblewrap
-          cat <<EOF > /home/runner/.bubblewrap/config.json
+          # Symlink for legacy/alternate SDK path checks
+          rm -rf "$SDK_DIR/tools"
+          ln -s "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/tools"
+
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<EOF > "$HOME/.bubblewrap/config.json"
           {
             "jdkPath": "${JDK_DIR}",
             "androidSdkPath": "${SDK_DIR}"
           }
           EOF
 
-          echo "HOME=/home/runner" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "sdk.dir=${SDK_DIR}" > local.properties
+
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "${SDK_DIR}/platform-tools:${SDK_DIR}/cmdline-tools/latest/bin:${SDK_DIR}/tools/bin" >> "$GITHUB_PATH"
 
           SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
-          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
-          echo "=== config.json ==="
-          cat /home/runner/.bubblewrap/config.json
+          ls -la "$SDK_DIR/tools/bin/sdkmanager"
 
       - name: Build Signed APK & AAB
         run: |
           set -e
-          echo "Bubblewrap version: $(bubblewrap --version)"
-          if bubblewrap updateConfig --jdkPath "${{ steps.setup_java.outputs.path }}" --androidSdkPath "/home/runner/android-sdk" < /dev/null 2>/dev/null; then
-            echo "updateConfig applied"
-          fi
-          bubblewrap build --skipPwaValidation < /dev/null
+          SDK_DIR="/home/runner/android-sdk"
+          JDK_DIR="${{ steps.setup_java.outputs.path }}"
+          bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
+          timeout 900 bubblewrap build --skipPwaValidation < /dev/null
         env:
           CI: "true"
-          HOME: "/home/runner"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
