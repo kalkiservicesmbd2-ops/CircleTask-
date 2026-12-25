@@ -63,24 +63,10 @@ jobs:
           echo "${SDK_DIR}/platform-tools:${SDK_DIR}/cmdline-tools/latest/bin:${SDK_DIR}/tools/bin" >> "$GITHUB_PATH"
 
           SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          (printf 'y\n%.0s' {1..50}) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
-          (printf 'y\n%.0s' {1..50}) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
           ls -la "$SDK_DIR/tools/bin/sdkmanager"
-
-      - name: Patch minSdkVersion in twa-manifest.json
-        run: |
-          node -e '
-            const fs = require("fs");
-            const p = "twa-manifest.json";
-            if (fs.existsSync(p)) {
-              const m = JSON.parse(fs.readFileSync(p, "utf8"));
-              if (!m.minSdkVersion || m.minSdkVersion < 24) {
-                m.minSdkVersion = 24;
-                fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
-              }
-            }
-          '
 
       - name: Build Signed APK & AAB
         run: |
@@ -88,12 +74,12 @@ jobs:
           SDK_DIR="/home/runner/android-sdk"
           JDK_DIR="${{ steps.setup_java.outputs.path }}"
           bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
-          {
-            for i in $(seq 1 25); do
-              echo "yes"
-              echo "1.0.0"
-            done
-          } | timeout 900 bubblewrap build --skipPwaValidation
+
+          # Step 1: Generate project and checksum without version prompt
+          timeout 900 bubblewrap update --skipVersionUpgrade --skipPwaValidation
+
+          # Step 2: Build signed APK and AAB
+          timeout 900 bubblewrap build --skipPwaValidation
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
