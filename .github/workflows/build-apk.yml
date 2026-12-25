@@ -38,4 +38,42 @@ jobs:
 
           if [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-            rm -rf "$SDK_DIR/cmdline-tools/tmp" "$SDK
+            rm -rf "$SDK_DIR/cmdline-tools/tmp" "$SDK_DIR/cmdline-tools/latest"
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools/tmp"
+            mv "$SDK_DIR/cmdline-tools/tmp/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -rf "$SDK_DIR/cmdline-tools/tmp" cmdline-tools.zip
+          fi
+
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<EOF > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "${{ steps.setup_java.outputs.path }}",
+            "androidSdkPath": "${SDK_DIR}"
+          }
+          EOF
+
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          set +e
+          timeout 120 bash -c "yes | \"$SDKMANAGER\" --sdk_root=\"$SDK_DIR\" --licenses" > /dev/null 2>&1
+          timeout 600 bash -c "yes | \"$SDKMANAGER\" --sdk_root=\"$SDK_DIR\" --install \"platform-tools\" \"platforms;android-34\" \"build-tools;34.0.0\""
+          set -e
+
+          ls -la "$SDK_DIR" "$SDK_DIR/platforms" "$SDK_DIR/build-tools" "$SDK_DIR/platform-tools" 2>/dev/null || true
+
+      - name: Build Signed APK & AAB
+        run: |
+          set -e
+          timeout 900 bubblewrap build --skipPwaValidation < /dev/null
+        env:
+          CI: "true"
+          BUBBLEWRAP_KEYSTORE_PATH: release.keystore
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Upload APK & AAB Artifacts
+        if: always()
+        uses: actions/upload-artifact
