@@ -45,7 +45,6 @@ jobs:
             rm -rf "$SDK_DIR/cmdline-tools/tmp" cmdline-tools.zip
           fi
 
-          # Symlink for legacy/alternate SDK path checks
           rm -rf "$SDK_DIR/tools"
           ln -s "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/tools"
 
@@ -75,7 +74,7 @@ jobs:
           SDK_DIR="/home/runner/android-sdk"
           JDK_DIR="${{ steps.setup_java.outputs.path }}"
           bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
-          timeout 900 bubblewrap build --skipPwaValidation < /dev/null
+          printf 'no\n' | timeout 900 bubblewrap build --skipPwaValidation
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
