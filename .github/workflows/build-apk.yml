@@ -68,6 +68,18 @@ jobs:
 
           ls -la "$SDK_DIR/tools/bin/sdkmanager"
 
+      - name: Initialize Bubblewrap Project
+        run: |
+          if [ ! -f "gradlew" ]; then
+            if [ -f "twa-manifest.json" ]; then
+              # Agar manifest pehle se hai, toh usse project generate karo
+              bubblewrap build --skipPwaValidation --skipChecksum < /dev/null || true
+            else
+              # Manifest nahi hai toh init karo (apna PWA URL yahan daalo)
+              bubblewrap init --manifest="https://your-pwa-url.com/manifest.json" < /dev/null || true
+            fi
+          fi
+
       - name: Build Signed APK & AAB
         run: |
           set -e
