@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -30,16 +30,20 @@ jobs:
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Configure Android SDK & Bubblewrap
+      - name: Prepare Clean Android SDK for Bubblewrap
         run: |
-          SDK_DIR="/usr/local/lib/android/sdk"
-          ls -la "$SDK_DIR" "$SDK_DIR/cmdline-tools" || true
+          SDK_DIR="$HOME/android-sdk"
+          mkdir -p "$SDK_DIR/cmdline-tools"
 
-          if [ ! -e "$SDK_DIR/cmdline-tools/latest" ] && [ -d "$SDK_DIR/cmdline-tools" ]; then
-            LATEST_VER="$(ls -1 "$SDK_DIR/cmdline-tools" | sort -V | tail -n 1)"
-            if [ -n "$LATEST_VER" ]; then
-              ln -s "$SDK_DIR/cmdline-tools/$LATEST_VER" "$SDK_DIR/cmdline-tools/latest"
-            fi
+          if [ -d "/usr/local/lib/android/sdk/cmdline-tools" ]; then
+            cp -rn /usr/local/lib/android/sdk/cmdline-tools/* "$SDK_DIR/cmdline-tools/" 2>/dev/null || true
+          fi
+
+          if [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -f cmdline-tools.zip
           fi
 
           mkdir -p "$HOME/.bubblewrap"
@@ -49,12 +53,12 @@ jobs:
             "androidSdkPath": "${SDK_DIR}"
           }
           EOF
+
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            timeout 60 bash -c 'yes | "$0/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$0" --licenses > /dev/null 2>&1 || true' "$SDK_DIR"
-          fi
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
       - name: Build Signed APK & AAB
         run: timeout 900 bubblewrap build --skipPwaValidation < /dev/null
