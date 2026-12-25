@@ -16,6 +16,7 @@ jobs:
           node-version: "20"
 
       - name: Setup Java 17
+        id: setup_java
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
@@ -23,16 +24,25 @@ jobs:
 
       - name: Decode Release Keystore
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
 
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
+      - name: Configure Bubblewrap Paths (Non-Interactive)
+        run: |
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<EOF > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "${{ steps.setup_java.outputs.path }}",
+            "androidSdkPath": "${{ env.ANDROID_HOME }}"
+          }
+          EOF
+
       - name: Build Signed APK & AAB
-        run: bubblewrap build --skipPwaValidation
+        run: yes n | bubblewrap build --skipPwaValidation
         env:
+          CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -45,4 +55,3 @@ jobs:
           path: |
             app-release-signed.apk
             app-release-bundle.aab
-
