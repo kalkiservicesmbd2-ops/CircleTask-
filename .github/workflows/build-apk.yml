@@ -68,25 +68,13 @@ jobs:
 
           ls -la "$SDK_DIR/tools/bin/sdkmanager"
 
-      - name: Initialize Bubblewrap Project
-        run: |
-          if [ ! -f "gradlew" ]; then
-            if [ -f "twa-manifest.json" ]; then
-              # Agar manifest pehle se hai, toh usse project generate karo
-              bubblewrap build --skipPwaValidation --skipChecksum < /dev/null || true
-            else
-              # Manifest nahi hai toh init karo (apna PWA URL yahan daalo)
-              bubblewrap init --manifest="https://your-pwa-url.com/manifest.json" < /dev/null || true
-            fi
-          fi
-
       - name: Build Signed APK & AAB
         run: |
           set -e
           SDK_DIR="/home/runner/android-sdk"
           JDK_DIR="${{ steps.setup_java.outputs.path }}"
           bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
-          printf 'no\n' | timeout 900 bubblewrap build --skipPwaValidation
+          printf 'yes\n' | timeout 900 bubblewrap build --skipPwaValidation
         env:
           CI: "true"
           BUBBLEWRAP_KEYSTORE_PATH: release.keystore
