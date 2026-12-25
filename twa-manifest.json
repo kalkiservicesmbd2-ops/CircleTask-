@@ -12,8 +12,8 @@
   "backgroundColor": "#F8F9FA",
   "enableNotifications": true,
   "startUrl": "/index.html",
-  "iconUrl": "https://circle-tasks.vercel.app/icons/icon-512.png",
-  "maskableIconUrl": "https://circle-tasks.vercel.app/icons/icon-512.png",
+  "iconUrl": "./icon-512.png",
+  "maskableIconUrl": "./icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./release.keystore",
@@ -29,7 +29,7 @@
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "fullScopeUrl": "https://circle-tasks.vercel.app/",
-  "minSdkVersion": 21,
+  "minSdkVersion": 24,
   "orientation": "portrait",
   "fingerprints": [
     {
