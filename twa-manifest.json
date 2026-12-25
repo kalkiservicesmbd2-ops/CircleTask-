@@ -12,8 +12,8 @@
   "backgroundColor": "#F8F9FA",
   "enableNotifications": true,
   "startUrl": "/index.html",
-  "iconUrl": "https://circle-tasks.vercel.app/icon-512.png",
-  "maskableIconUrl": "https://circle-tasks.vercel.app/icon-512.png",
+  "iconUrl": "https://raw.githubusercontent.com/kalkiservicesmbd2-ops/CircleTask-/430fff1d0a9a2a9e0eefc228e663d62771dbb4dd/icon-512.png",
+  "maskableIconUrl": "https://raw.githubusercontent.com/kalkiservicesmbd2-ops/CircleTask-/430fff1d0a9a2a9e0eefc228e663d62771dbb4dd/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./release.keystore",
