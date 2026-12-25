@@ -42,11 +42,9 @@ jobs:
             "androidSdkPath": "${SDK_DIR}"
           }
           EOF
-          echo "Using SDK_DIR=$SDK_DIR"
-          ls -la "$SDK_DIR" || true
 
       - name: Build Signed APK & AAB
-        run: bubblewrap build --skipPwaValidation
+        run: bubblewrap build --skipPwaValidation < /dev/null
         env:
           CI: "true"
           ANDROID_HOME: "${{ env.ANDROID_SDK_ROOT || env.ANDROID_HOME }}"
