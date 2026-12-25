@@ -32,6 +32,15 @@ jobs:
       - name: Configure Android SDK & Bubblewrap
         run: |
           SDK_DIR="/usr/local/lib/android/sdk"
+          ls -la "$SDK_DIR" "$SDK_DIR/cmdline-tools" || true
+
+          if [ ! -e "$SDK_DIR/cmdline-tools/latest" ] && [ -d "$SDK_DIR/cmdline-tools" ]; then
+            LATEST_VER="$(ls -1 "$SDK_DIR/cmdline-tools" | sort -V | tail -n 1)"
+            if [ -n "$LATEST_VER" ]; then
+              ln -s "$SDK_DIR/cmdline-tools/$LATEST_VER" "$SDK_DIR/cmdline-tools/latest"
+            fi
+          fi
+
           mkdir -p "$HOME/.bubblewrap"
           cat <<EOF > "$HOME/.bubblewrap/config.json"
           {
@@ -41,8 +50,9 @@ jobs:
           EOF
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
           if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+            (while true; do echo y; done) | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
           fi
 
       - name: Build Signed APK & AAB
