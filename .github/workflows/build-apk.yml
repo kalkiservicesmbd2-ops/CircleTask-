@@ -81,12 +81,16 @@ jobs:
             const p = "twa-manifest.json";
             if (fs.existsSync(p)) {
               const m = JSON.parse(fs.readFileSync(p, "utf8"));
+              const host = "circletasksv10-hph967kmh-myteam-64b0.vercel.app";
+              m.host = host;
               if (!m.minSdkVersion || m.minSdkVersion < 24) m.minSdkVersion = 24;
-              const base = m.host ? `https://${m.host.replace(/^https?:\/\//, "").replace(/\/+$/, "")}` : "";
+              const base = `https://${host}`;
               for (const k of ["iconUrl", "maskableIconUrl", "monochromeIconUrl"]) {
                 if (typeof m[k] === "string" && m[k].startsWith(".")) {
                   const clean = m[k].replace(/^\.\//, "");
-                  m[k] = base ? `${base}/${clean}` : "https://example.com/icon-512.png";
+                  m[k] = `${base}/${clean}`;
+                } else if (!m[k] && k === "iconUrl") {
+                  m[k] = `${base}/icon-512.png`;
                 }
               }
               fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
