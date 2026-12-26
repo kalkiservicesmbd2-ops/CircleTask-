@@ -1,19 +1,20 @@
 {
-  "packageId": "com.circletasks.app",
-  "host": "circle-tasks.vercel.app",
+  "packageId": "app.vercel.circletasksv10_hph967kmh_myteam_64b0.twa",
+  "host": "circletasksv10-hph967kmh-myteam-64b0.vercel.app",
   "name": "CircleTasks",
   "launcherName": "CircleTasks",
   "display": "standalone",
-  "themeColor": "#1A73E8",
-  "navigationColor": "#000000",
-  "navigationColorDark": "#000000",
-  "navigationDividerColor": "#000000",
-  "navigationDividerColorDark": "#000000",
-  "backgroundColor": "#F8F9FA",
+  "themeColor": "#0F172A",
+  "themeColorDark": "#0F172A",
+  "navigationColor": "#0F172A",
+  "navigationColorDark": "#0F172A",
+  "navigationDividerColor": "#0F172A",
+  "navigationDividerColorDark": "#0F172A",
+  "backgroundColor": "#0F172A",
   "enableNotifications": true,
-  "startUrl": "/index.html",
-  "iconUrl": "https://cdn.jsdelivr.net/gh/kalkiservicesmbd2-ops/CircleTask-@main/icon-512.png",
-  "maskableIconUrl": "https://cdn.jsdelivr.net/gh/kalkiservicesmbd2-ops/CircleTask-@main/icon-512.png",
+  "startUrl": "/",
+  "iconUrl": "https://circletasksv10-hph967kmh-myteam-64b0.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://circletasksv10-hph967kmh-myteam-64b0.vercel.app/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./release.keystore",
@@ -23,24 +24,29 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://cdn.jsdelivr.net/gh/kalkiservicesmbd2-ops/CircleTask-@main/manifest.json",
+  "webManifestUrl": "https://circletasksv10-hph967kmh-myteam-64b0.vercel.app/manifest.json",
   "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://circle-tasks.vercel.app/",
   "minSdkVersion": 24,
   "orientation": "portrait",
-  "fingerprints": [
-    {
-      "value": "81:EE:4A:F8:2E:C1:37:AB:CC:D0:A1:33:F9:A7:EB:F2:E0:88:17:29:C4:3E:D9:F1:9E:11:43:19:C5:DF:F9:BA"
-    }
-  ],
+  "fingerprints": [],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "protocolHandlers": [],
   "fileHandlers": [],
   "launchHandlerClientMode": "",
-  "displayOverride": [],
-  "appVersion": "1.0.0"
+  "displayOverride": []
 }
