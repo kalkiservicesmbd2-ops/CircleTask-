@@ -13,23 +13,42 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "CircleTasks Alert";
+  const title =
+    payload.notification?.title ||
+    payload.data?.title ||
+    "CircleTasks Alert";
+
   const options = {
-    body: payload.notification?.body || "Aapke liye ek naya update hai!",
-    icon: "https://cdn-icons-png.flaticon.com/512/906/906334.png",
+    body:
+      payload.notification?.body ||
+      payload.data?.body ||
+      "Aapke liye ek naya update hai!",
+    icon: payload.data?.icon || "https://cdn-icons-png.flaticon.com/512/906/906334.png",
     data: payload.data || {}
   };
-  self.registration.showNotification(title, options);
+
+  // Agar server sirf data payload bhej raha hai toh showNotification zaroori hai
+  if (!payload.notification) {
+    return self.registration.showNotification(title, options);
+  }
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const targetUrl = event.notification?.data?.url || "/";
+
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          client.focus();
+          if ("navigate" in client && targetUrl) {
+            return client.navigate(targetUrl);
+          }
+          return;
+        }
       }
-      if (clients.openWindow) return clients.openWindow("/");
+      if (clients.openWindow) return clients.openWindow(targetUrl);
     })
   );
 });
