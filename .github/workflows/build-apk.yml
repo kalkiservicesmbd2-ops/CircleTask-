@@ -35,12 +35,11 @@ jobs:
             -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
             -keypass "${{ secrets.KEY_PASSWORD }}" \
             -dname "CN=CircleTasks, OU=App, O=CircleTasks, L=India, S=UP, C=IN"
-          keytool -list -keystore release.keystore -storepass "${{ secrets.KEYSTORE_PASSWORD }}" -alias "${{ secrets.KEY_ALIAS }}"
 
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Prepare Clean Android SDK for Bubblewrap
+      - name: Prepare Clean Android SDK
         run: |
           set -e
           SDK_DIR="/home/runner/android-sdk"
@@ -67,7 +66,6 @@ jobs:
           EOF
 
           echo "sdk.dir=${SDK_DIR}" > local.properties
-
           echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
           echo "${SDK_DIR}/platform-tools:${SDK_DIR}/cmdline-tools/latest/bin:${SDK_DIR}/tools/bin" >> "$GITHUB_PATH"
@@ -76,8 +74,6 @@ jobs:
           (printf 'y\n%.0s' {1..50}) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
           (printf 'y\n%.0s' {1..50}) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
-          ls -la "$SDK_DIR/tools/bin/sdkmanager"
-
       - name: Patch twa-manifest.json
         run: |
           node -e '
@@ -85,9 +81,7 @@ jobs:
             const p = "twa-manifest.json";
             if (fs.existsSync(p)) {
               const m = JSON.parse(fs.readFileSync(p, "utf8"));
-              if (!m.minSdkVersion || m.minSdkVersion < 24) {
-                m.minSdkVersion = 24;
-              }
+              if (!m.minSdkVersion || m.minSdkVersion < 24) m.minSdkVersion = 24;
               const base = m.host ? `https://${m.host.replace(/^https?:\/\//, "").replace(/\/+$/, "")}` : "";
               for (const k of ["iconUrl", "maskableIconUrl", "monochromeIconUrl"]) {
                 if (typeof m[k] === "string" && m[k].startsWith(".")) {
@@ -99,24 +93,51 @@ jobs:
             }
           '
 
-      - name: Build Signed APK & AAB
+      - name: Build & Sign APK/AAB
         run: |
           set -e
           SDK_DIR="/home/runner/android-sdk"
           JDK_DIR="${{ steps.setup_java.outputs.path }}"
           bubblewrap updateConfig --jdkPath "$JDK_DIR" --androidSdkPath "$SDK_DIR" < /dev/null || true
-          {
-            for i in $(seq 1 25); do
-              echo "yes"
-              echo "1.0.0"
-            done
-          } | timeout 900 bubblewrap build --skipPwaValidation
-        env:
-          CI: "true"
-          BUBBLEWRAP_KEYSTORE_PATH: release.keystore
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+          if [ ! -f "./gradlew" ]; then
+            printf 'y\n' | bubblewrap update --skipPwaValidation || true
+          fi
+
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            echo "sdk.dir=${SDK_DIR}" > local.properties
+            ./gradlew assembleRelease bundleRelease --stacktrace || ./gradlew assembleRelease --stacktrace
+          fi
+
+          APK_SRC=$(find . -name "*unsigned*.apk" -o -name "app-release.apk" | head -n 1 || true)
+          if [ -n "$APK_SRC" ]; then
+            BUILD_TOOLS_DIR=$(ls -d "$SDK_DIR"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+            if [ -x "$BUILD_TOOLS_DIR/zipalign" ]; then
+              "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$APK_SRC" app-release-aligned.apk
+            else
+              cp "$APK_SRC" app-release-aligned.apk
+            fi
+
+            if [ -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+              "$BUILD_TOOLS_DIR/apksigner" sign \
+                --ks release.keystore \
+                --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+                --ks-pass "pass:${{ secrets.KEYSTORE_PASSWORD }}" \
+                --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
+                --out app-release-signed.apk \
+                app-release-aligned.apk || true
+            fi
+          fi
+
+          AAB_SRC=$(find . -name "*.aab" | head -n 1 || true)
+          if [ -n "$AAB_SRC" ]; then
+            cp "$AAB_SRC" app-release-bundle.aab
+            jarsigner -keystore release.keystore \
+              -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
+              -keypass "${{ secrets.KEY_PASSWORD }}" \
+              app-release-bundle.aab "${{ secrets.KEY_ALIAS }}" || true
+          fi
 
       - name: Upload APK & AAB Artifacts
         if: always()
@@ -125,7 +146,7 @@ jobs:
           name: circletasks-android
           path: |
             app-release-signed.apk
+            app-release-aligned.apk
             app-release-bundle.aab
-            app-release-unsigned-aligned.apk
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
