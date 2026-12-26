@@ -23,7 +23,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://circle-tasks.vercel.app/manifest.json",
+  "webManifestUrl": "https://raw.githubusercontent.com/kalkiservicesmbd2-ops/CircleTask-/refs/heads/main/manifest.json",
   "fallbackType": "customtabs",
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
